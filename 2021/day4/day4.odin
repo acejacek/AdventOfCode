@@ -4,7 +4,6 @@ import "core:os"
 import "core:strings"
 import "core:fmt"
 import "core:strconv"
-import "core:testing"
 
 solve1 :: proc(filepath: string) -> int {
 
@@ -15,35 +14,25 @@ solve1 :: proc(filepath: string) -> int {
     }
     defer delete(data, context.allocator)
 
-    it := string(data)
-    lines := strings.split_lines(it)
+    lines := strings.split_lines(string(data))
+    moves := strings.split_multi(lines[0], {","})
+    boards: [dynamic][5][]string
 
-    //fmt.println(lines)
-    moves := strings.split_multi(lines[0], {" ", ","})
-//    fmt.println("moves:", moves)
-
-//    for line in strings.split_lines_iterator(&it) {
-//        fmt.println(line)
-
-    boards : [dynamic][5][]string
-
+    // generate boards, from 2nd line until groups of lines end
     for current_line := 2; current_line < len(lines) ; current_line += 6 {
 
-//        bingo := make([5][5]int, 5, 5)
-
-        bingo : [5][]string
+        bingo: [5][]string
         for i in 0..<5 {
             bingo[i] = strings.fields(lines[current_line + i])
         }
-
         append(&boards, bingo)
-
     }
 
-    for val in moves {
+    for move in moves {
         for &board, idx in boards {
-            if checkBoard(&board, val) {
-                return calculateScore(&board, val)
+        
+            if checkBoard(&board, move) {
+                return calculateScore(&board, move)
             }
         }
     }
@@ -52,29 +41,73 @@ solve1 :: proc(filepath: string) -> int {
     return 0
 }
 
-checkBoard :: proc(board: ^[5][]string, val: string) -> bool {
+solve2 :: proc(filepath: string) -> int {
 
-//    fmt.println("Bingo board :", board^)
-    // find if val is in board
+    data, err := os.read_entire_file(filepath, context.allocator)
+    if err != nil {
+        fmt.println("Can't read input file ", filepath)
+        return 0
+    }
+    defer delete(data, context.allocator)
+
+    lines := strings.split_lines(string(data))
+    moves:= strings.split_multi(lines[0], {" ", ","})
+    boards: [dynamic][5][]string
+    defer delete(boards)
+
+    for current_line := 2; current_line < len(lines) ; current_line += 6 {
+
+        bingo: [5][]string
+        for i in 0..<5 {
+            bingo[i] = strings.fields(lines[current_line + i])
+        }
+        append(&boards, bingo)
+    }
+
+    // I indicate here which boards won
+    win_marker := make([]bool, len(boards))
+    defer delete(win_marker)
+    remain := len(boards)
+
+    for move in moves {
+        for &board, idx in boards {
+            if !win_marker[idx] && checkBoard(&board, move) {
+                if remain == 1 { 
+                    // last one!
+                    return calculateScore(&board, move)
+                } else {
+                    win_marker[idx] = true
+                    remain -= 1
+                }   
+            }
+        }
+    }
+
+    fmt.println("error")
+    return 0
+}
+
+// check if move winns board
+checkBoard :: proc(board: ^[5][]string, move: string) -> bool {
+
+    // does move exist in board?
     found: bool = false
     for line, row in board {
-        for point, col in line {
-            if point == val {
-//                fmt.println("hit at col ", col, " row ", row)
+        for value, col in line {
+            if value == move {
                 board[row][col] = "*"
                 found = true
             }
         }
     }
     if !found do return false
-//    fmt.println("Bingo board :", board^)
 
     // check, if bingo criteria is fulfill
     // all in row?
     for line in board {
         full: bool = true
-        for point in line {
-            if point != "*" {
+        for value in line {
+            if value != "*" {
                 full = false
                 break
             }
@@ -96,26 +129,29 @@ checkBoard :: proc(board: ^[5][]string, val: string) -> bool {
     return false
 }
 
-calculateScore :: proc(board: ^[5][]string, val: string) -> int {
-
-    val, _ := strconv.parse_int(val, 10)
+// sum all remaining values and multiply by winning number
+calculateScore :: proc(board: ^[5][]string, winning_number: string) -> int {
+    winning_number, _ := strconv.parse_int(winning_number, 10)
 
     sum := 0
     for line in board {
-        for data in line {
-            if data != "*" {
-                conv, _ := strconv.parse_int(data, 10)
+        for value in line {
+            if value != "*" {
+                conv, _ := strconv.parse_int(value, 10)
                 sum += conv
             }
         }
     }
 
-    return val * sum
+    return winning_number * sum
 }
 
 main :: proc() {
 
     if solve1("day4.test.txt") == 4512 {
         fmt.println("Part 1: ", solve1("day4.input.txt"))
+    }
+    if solve2("day4.test.txt") == 1924 {
+        fmt.println("Part 2: ", solve2("day4.input.txt"))
     }
 }
