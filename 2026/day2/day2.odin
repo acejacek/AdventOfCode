@@ -1,5 +1,6 @@
 package test
 import "core:fmt"
+import "core:os"
 import "core:unicode/utf8"
 
 // reorganize program to reach maximal distance
@@ -10,9 +11,9 @@ rebuildProgram :: proc(program: string) -> string {
 
     // best sequence of moves assume start from 'r'
     for best in "rvbgyo" {
-        for i in program {
-            if i == best {
-                append(&long_program, i)
+        for p in program {
+            if p == best {
+                append(&long_program, p)
             }
         }
     }
@@ -23,12 +24,12 @@ rebuildProgram :: proc(program: string) -> string {
 // execute program, return traveled distance
 runProgram :: proc(program: string) -> int {
 
-    waypoints := "roygbv"
+    waypoints :: "roygbv"
     position := 0
     distance := 0
 
     for p in program {
-        step := 6 - position
+        step := len(waypoints) - position
         switch p {
             case 'r':
                 position = 0
@@ -54,14 +55,19 @@ runProgram :: proc(program: string) -> int {
 
 main :: proc() {
     
-    program := "ggyogrvoogvorryrvgogovvggrggogoogoyvgggyggyyvoorggogovgggoovyrgvgrgvygvggyggogrorrogovvovoyvgoogvogygovygovovrvgyvooyooggvrgvogvroovgoggooygygrogooyvooygygogyyoyoorgvvvggorygoogggogovvyroggoggoggyggogrggyvggvvggoorggogvggorvrgvvoogoyrggyyyyyorrrvvvogygyvrvgovrgygyvgoovorgoyggvoygyrgggggyggogvoyggrgyggvogooorgvyogyoorgygggovgrvyooygoyorogggygyroororroygroyroygoryyogooggyygggyovgggoygyvrovvgrvgovoooorgggyvogvvvorvooggovoyyovyvgovvggovgvooooogorogogooygyovyvorgvoooooyoygvyyggggyogrvoyogogvgyrrvggygggyvgvggyggvggyyorrrgogogogvyyvvogyvoygyvyvvoyrrgvgvgggrgoyyoyygooggorooyrgorvooyrrygoogyroogggrorgggygogyoovgyrgyovgrvgovogryyvgygvgyvoggyrygyrgvooyoygvyrorvyoogrooyvyogogyyoggvgoorovovrgggoggvgyrggoygyggyrrgygvyoyooygrgvvgovgygoogvyrrgoovgvgryoggoggrogoyyrrvggogogoogrorovoooooyoyooooogrvgororyvoggrovrooogyvggrgorgygryvogvgogvooovoovggrggvgyvgyvyogoyovgvgogorvgvyovyryyggyggvgrovrvgvrgroyyrvrgyggygoygyvggrygoygogoggyvroygvgooryrgyyygyroygyovgo"
+    program, err := os.read_entire_file("input.txt", context.allocator)
+    if err != nil {
+        fmt.println("Can't read input file input.txt")
+        return
+    }
+    defer delete(program, context.allocator)
 
     if runProgram("obbvb") == 16 {
-        fmt.println("Part 1:", runProgram(program))
+        fmt.println("Part 1:", runProgram(string(program)))
     }
 
     if runProgram(rebuildProgram("vrvbvg")) == 33 {
-        fmt.println("Part 2:", runProgram(rebuildProgram(program)))
+        fmt.println("Part 2:", runProgram(rebuildProgram(string(program))))
     }
 }
 
