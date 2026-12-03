@@ -36,56 +36,78 @@ solve1 :: proc(filepath: string) -> int {
         if maxY < line[1].y do maxY = line[1].y
     }
 
-    fmt.println(lines)
-
     playfield := make([]int, (maxX + 1) * (maxY + 1))
     defer delete(playfield)
 
     for line in lines {
+        // check vertical lines (.x are equal)
         if line[0].x == line[1].x {
-            fmt.print(line[0], line[1])
-            for y in line[0].y..=line[1].y {
+            from := line[0].y
+            to := line[1].y
+            if from > to {
+                from, to = to, from
+            }
+            for y in from..=to {
                 playfield[(maxX + 1) * y + line[0].x] += 1
             }
             continue
         }
+        // check vertical lines (.x are equal)
         if line[0].y == line[1].y {
-            for x in line[0].x..=line[1].x {
-//                playfield[x + line[0].y * (maxX + 1)] += 1
+            from := line[0].x
+            to := line[1].x
+            if from > to {
+                from, to = to, from
+            }
+            for x in from..=to {
+                playfield[x + line[0].y * (maxX + 1)] += 1
             }
             continue
         }
     }
 
-    showPlayfield(playfield, maxX, maxY)
+//    showPlayfield(playfield, maxX, maxY)
 
-    return 0
+    count := 0
+    for i in playfield {
+        if i > 1 {
+            count += 1
+        }
+    }
+
+    return count
 }
 
 showPlayfield :: proc(playfield: []int, x: int, y: int) {
 
+    fmt.println("Size x:", x, "y:", y)
     for i, idx in playfield {
-        fmt.print(i)
-        if idx % (x + 1) == 0 {
+        if idx != 0 && idx % (x + 1) == 0 {
             fmt.println()
         }
+        fmt.print(i)
     }
-
+    fmt.println()
 }
 
+solve2 :: proc(filepath: string) -> int {
+
+
+    return 0
+}
 
 main :: proc() {
 
     context.logger = log.create_console_logger()
 
-    fmt.println(solve1("day5.test.txt"))
+//    fmt.println(solve2("day5.test.txt"))
 
-/*
-    if solve1("day4.test.txt") == 4512 {
-        fmt.println("Part 1: ", solve1("day4.input.txt"))
+    if solve1("day5.test.txt") == 5 {
+        fmt.println("Part 1: ", solve1("day5.input.txt"))
     }
-    if solve2("day4.test.txt") == 1924 {
-        fmt.println("Part 2: ", solve2("day4.input.txt"))
+    
+    if solve2("day5.test.txt") == 12 {
+        fmt.println("Part 2: ", solve2("day5.input.txt"))
     }
-    */
+   
 }
