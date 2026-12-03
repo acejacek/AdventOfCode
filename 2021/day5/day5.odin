@@ -18,7 +18,7 @@ markVertical :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
                 from, to = to, from
             }
             for y in from..=to {
-                playfield[(maxX + 1) * y + line[0].x] += 1
+                playfield[maxX * y + line[0].x] += 1
             }
         }
     }
@@ -34,13 +34,35 @@ markHorizontal :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int)
                 from, to = to, from
             }
             for x in from..=to {
-                playfield[x + line[0].y * (maxX + 1)] += 1
+                playfield[x + line[0].y * maxX] += 1
             }
         }
     }
 }
-markDiaginal :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
 
+// check diagonal lines (deltaX == deltaY))
+markDiaginal :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
+    for line in lines {
+        if abs(line[0].x - line[1].x) == abs(line[0].y - line[1].y) {
+            delta := abs(line[0].x - line[1].x)
+            x := line[0].x
+            y := line[0].y
+            dx := 1
+            dy := 1
+            if line[0].x > line[1].x {
+                dx = -1
+            }
+            if line[0].y > line[1].y {
+                dy = -1
+            }
+
+            for _ in 0..=delta {
+                playfield[x + y * maxX] += 1
+                x += dx
+                y += dy
+            }
+        }
+    }
 }
 
 prepareLines :: proc(filepath: string) -> ([dynamic][2]Vector, int, int) {
@@ -72,14 +94,14 @@ prepareLines :: proc(filepath: string) -> ([dynamic][2]Vector, int, int) {
         if maxY < line[1].y do maxY = line[1].y
     }
 
-    return lines, maxX, maxY
+    return lines, maxX + 1, maxY + 1
 }
 
 solve :: proc(filepath: string, problem: int) -> int {
 
     lines, maxX, maxY := prepareLines(filepath)
 
-    playfield := make([]int, (maxX + 1) * (maxY + 1))
+    playfield := make([]int, maxX * maxY)
     defer delete(playfield)
 
     markVertical(&playfield, &lines, maxX)
@@ -88,7 +110,7 @@ solve :: proc(filepath: string, problem: int) -> int {
         markDiaginal(&playfield, &lines, maxX)
     }
 
-//    showPlayfield(playfield, maxX, maxY)
+    //showPlayfield(playfield, maxX, maxY)
 
     count := 0
     for i in playfield {
@@ -104,7 +126,7 @@ showPlayfield :: proc(playfield: []int, x: int, y: int) {
 
     fmt.println("Size x:", x, "y:", y)
     for i, idx in playfield {
-        if idx != 0 && idx % (x + 1) == 0 {
+        if idx != 0 && idx % x == 0 {
             fmt.println()
         }
         fmt.print(i)
