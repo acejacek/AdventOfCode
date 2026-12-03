@@ -4,7 +4,6 @@ import "core:os"
 import "core:strings"
 import "core:fmt"
 import "core:strconv"
-import "core:log"
 
 Vector :: [2]int
 
@@ -90,12 +89,6 @@ prepareLines :: proc(filepath: string) -> ([dynamic][2]Vector, int, int) {
 
         maxX = max(maxX, line[0].x, line[1].x)
         maxY = max(maxY, line[0].y, line[1].y)
-/*
-        if maxX < line[0].x do maxX = line[0].x
-        if maxX < line[1].x do maxX = line[1].x
-        if maxY < line[0].y do maxY = line[0].y
-        if maxY < line[1].y do maxY = line[1].y
-        */
     }
 
     return lines, maxX + 1, maxY + 1
@@ -139,8 +132,6 @@ showPlayfield :: proc(playfield: []int, x: int, y: int) {
 }
 
 main :: proc() {
-
-    context.logger = log.create_console_logger()
 
     if solve("day5.test.txt", 1) == 5 {
         fmt.println("Part 1: ", solve("day5.input.txt", 1))
