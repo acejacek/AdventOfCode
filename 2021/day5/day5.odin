@@ -6,17 +6,53 @@ import "core:fmt"
 import "core:strconv"
 import "core:log"
 
-solve1 :: proc(filepath: string) -> int {
+Vector :: [2]int
+
+// check vertical lines (.x are equal)
+markVertical :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
+    for line in lines {
+        if line[0].x == line[1].x {
+            from := line[0].y
+            to := line[1].y
+            if from > to {
+                from, to = to, from
+            }
+            for y in from..=to {
+                playfield[(maxX + 1) * y + line[0].x] += 1
+            }
+        }
+    }
+}
+
+// check vertical lines (.x are equal)
+markHorizontal :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
+    for line in lines {
+        if line[0].y == line[1].y {
+            from := line[0].x
+            to := line[1].x
+            if from > to {
+                from, to = to, from
+            }
+            for x in from..=to {
+                playfield[x + line[0].y * (maxX + 1)] += 1
+            }
+        }
+    }
+}
+markDiaginal :: proc(playfield: ^[]int, lines: ^[dynamic][2]Vector, maxX: int) {
+
+}
+
+prepareLines :: proc(filepath: string) -> ([dynamic][2]Vector, int, int) {
 
     data, err := os.read_entire_file(filepath, context.allocator)
     if err != nil {
         fmt.println("Can't read input file ", filepath)
-        return 0
+        return nil, 0, 0
     }
     defer delete(data, context.allocator)
 
     s := string(data)
-    Vector :: [2]int
     lines: [dynamic][2]Vector
     maxX := 0
     maxY := 0
@@ -36,34 +72,20 @@ solve1 :: proc(filepath: string) -> int {
         if maxY < line[1].y do maxY = line[1].y
     }
 
+    return lines, maxX, maxY
+}
+
+solve :: proc(filepath: string, problem: int) -> int {
+
+    lines, maxX, maxY := prepareLines(filepath)
+
     playfield := make([]int, (maxX + 1) * (maxY + 1))
     defer delete(playfield)
 
-    for line in lines {
-        // check vertical lines (.x are equal)
-        if line[0].x == line[1].x {
-            from := line[0].y
-            to := line[1].y
-            if from > to {
-                from, to = to, from
-            }
-            for y in from..=to {
-                playfield[(maxX + 1) * y + line[0].x] += 1
-            }
-            continue
-        }
-        // check vertical lines (.x are equal)
-        if line[0].y == line[1].y {
-            from := line[0].x
-            to := line[1].x
-            if from > to {
-                from, to = to, from
-            }
-            for x in from..=to {
-                playfield[x + line[0].y * (maxX + 1)] += 1
-            }
-            continue
-        }
+    markVertical(&playfield, &lines, maxX)
+    markHorizontal(&playfield, &lines, maxX)
+    if problem == 2 {
+        markDiaginal(&playfield, &lines, maxX)
     }
 
 //    showPlayfield(playfield, maxX, maxY)
@@ -90,24 +112,18 @@ showPlayfield :: proc(playfield: []int, x: int, y: int) {
     fmt.println()
 }
 
-solve2 :: proc(filepath: string) -> int {
-
-
-    return 0
-}
-
 main :: proc() {
 
     context.logger = log.create_console_logger()
 
 //    fmt.println(solve2("day5.test.txt"))
 
-    if solve1("day5.test.txt") == 5 {
-        fmt.println("Part 1: ", solve1("day5.input.txt"))
+    if solve("day5.test.txt", 1) == 5 {
+        fmt.println("Part 1: ", solve("day5.input.txt", 1))
     }
     
-    if solve2("day5.test.txt") == 12 {
-        fmt.println("Part 2: ", solve2("day5.input.txt"))
+    if solve("day5.test.txt", 2) == 12 {
+        fmt.println("Part 2: ", solve("day5.input.txt", 2))
     }
    
 }
