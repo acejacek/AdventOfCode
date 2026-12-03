@@ -1,5 +1,6 @@
 # ignore input files
 *.input.txt
+input.txt
 
 # Prerequisites
 *.d
