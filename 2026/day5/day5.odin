@@ -168,7 +168,6 @@ solve1 :: proc(filename: string) -> int {
         if !slice.contains(results[:], state) {
             sum_numbers += state
             append(&results, state)
-            fmt.println(button.token,":",state, sum_numbers)
         }
     }
 
@@ -179,7 +178,6 @@ solve1 :: proc(filename: string) -> int {
             if !slice.contains(results[:], state) {
                 sum_numbers += state
                 append(&results, state)
-                fmt.println(button1.token, button2.token,":",state, sum_numbers)
             }
         }
     }
@@ -191,92 +189,72 @@ solve1 :: proc(filename: string) -> int {
                 if !slice.contains(results[:], state) {
                     sum_numbers += state
                     append(&results, state)
-                    fmt.println(button1.token,button2.token,button3.token,":",state, sum_numbers)
                 }
             }
         }
     }
-
-
-    fmt.println(sum_numbers)
-     
+    
+//    sum_numbers := buttonPressUpTo3(&results, 0, buttons)
     return sum_numbers
+
 }
 
+buttonPressUpTo3 :: proc(results: ^[dynamic]int, state: int, buttons: [dynamic]Button, button_number: int = 1) -> int {
+
+    if button_number > 3 do return 0
+
+    sum_numbers := 0
+    for button in buttons {
+        result := processButton(state, button)
+        if !slice.contains(results[:], result) {
+            sum_numbers += result
+            append(results, result)
+
+            sum_numbers += buttonPressUpTo3(results, result, buttons, button_number + 1)
+        }         
+    }
+    return sum_numbers 
+}
+
+buttonPressWithLimit :: proc(results: ^[dynamic]int, state: int, buttons: [dynamic]Button) -> int {
+
+    sum_numbers := 0
+    for button in buttons {
+        result := processButton(state, button)
+        if result > 9999 {
+            result = state // no change of state
+        }
+        if !slice.contains(results[:], result) {
+            sum_numbers += result
+            append(results, result)
+            // go recursively until new results found
+            sum_numbers += buttonPressWithLimit(results, result, buttons)
+        }         
+    }
+    return sum_numbers 
+}
 
 solve2 :: proc(filename: string) -> int {
 
     buttons := prepare(filename)
     defer delete(buttons)
 
-    sum_numbers := 0
-    
     results: [dynamic]int
     defer delete(results)
-
-    // single press:
-    for button in buttons {
-        state: = processButton(0, button)
-        if state / 10000 == 0 && !slice.contains(results[:], state) {
-            sum_numbers += state
-            append(&results, state)
-            fmt.println(button.token,":",state, sum_numbers)
-        }
-    }
-
-    // two button press:
-    for button1 in buttons {
-        for button2 in buttons {
-            state := processButton(processButton(0, button1), button2)
-            if state / 10000 == 0 && !slice.contains(results[:], state) {
-                sum_numbers += state
-                append(&results, state)
-                fmt.println(button1.token, button2.token,":",state, sum_numbers)
-            }
-        }
-    }
-    // three button press:
-    for button1 in buttons {
-        for button2 in buttons {
-            for button3 in buttons {
-                state := processButton(processButton(processButton(0, button1), button2), button3)
-                if state / 10000 == 0 && !slice.contains(results[:], state) {
-                    sum_numbers += state
-                    append(&results, state)
-                    fmt.println(button1.token,button2.token,button3.token,":",state, sum_numbers)
-                }
-            }
-        }
-    }
-
-    for button1 in buttons {
-        for button2 in buttons {
-            for button3 in buttons {
-                for button4 in buttons {
-                    state := processButton(processButton(processButton(processButton(0, button1), button2), button3), button4)
-                    if state / 10000 == 0 && !slice.contains(results[:], state) {
-                        sum_numbers += state
-                        append(&results, state)
-                        //                    fmt.println(button1.token,button2.token,button3.token,":",state, sum_numbers)
-                    }
-                }
-            }
-        }
-    }
-
-    fmt.println(sum_numbers)
      
+    sum_numbers := buttonPressWithLimit(&results, 0, buttons)
+
     return sum_numbers
 }
-
 
 main :: proc() {
 
   if solve1("test.txt") == 4268 {
       fmt.println("Part 1:", solve1("input.txt"))
   }
-    if solve2("test.txt") == 35332647 {
-        fmt.println("Part 2:", solve2("input.txt"))
-    }
+
+  if solve2("test.txt") == 35332647 {
+      fmt.println("Part 2:", solve2("input.txt"))
+  }
 }
 
