@@ -8,7 +8,7 @@ import "core:math"
 import "core:slice"
 
 Kind :: enum {
-    Normal,
+    Literal,
     Multiply,
     Divide,
     Replace,
@@ -20,7 +20,7 @@ Button :: struct {
     type: Kind,
     valA: int,
     valB: int,
-    token: string,
+    token: string, // useful for visualizations and debugging
 }
 
 // read file
@@ -35,6 +35,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
     
     inp := string(data)
 
+    // this array will hold all buttons
     buttons: [dynamic]Button
     for field in strings.fields_iterator(&inp) {
         // multiply button?
@@ -43,7 +44,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
             button: Button = {
                 type = Kind.Multiply,
                 valA = value,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
@@ -55,7 +56,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
             button: Button = {
                 type = Kind.Divide,
                 valA = value,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
@@ -64,7 +65,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
         if field[1] == 'o' {
             button: Button = {
                 type = Kind.Octal,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
@@ -73,7 +74,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
         if field[1] == 'b' {
             button: Button = {
                 type = Kind.Backspace,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
@@ -86,18 +87,18 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
                 type = Kind.Replace,
                 valA = value1,
                 valB = value2,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
         }
-        // normal button?
+        // number button?
         if field[2] == ']' {
             value, _ := strconv.digit_to_int(rune(field[1]))
             button: Button = {
-                type = Kind.Normal,
+                type = Kind.Literal,
                 valA = value,
-                token = strings.clone(field),
+                //token = strings.clone(field),
             }
             append(&buttons, button)
             continue
@@ -107,6 +108,7 @@ prepare :: proc(filepath: string) -> [dynamic]Button {
     return buttons
 }
 
+// change VAL to octal 
 toOctal :: proc(val: int) -> int {
     octal := 0
     power := 0.0
@@ -117,6 +119,7 @@ toOctal :: proc(val: int) -> int {
     return octal
 }
 
+// replace digit A with digit B in number VAL
 replaceAtoB :: proc(val: int, a: int, b: int) -> int {
 
     if val == a do return b // fix problem with val=0, a=0 b=n 
@@ -132,6 +135,7 @@ replaceAtoB :: proc(val: int, a: int, b: int) -> int {
     return result
 }
 
+// interprete button and change input state
 processButton :: proc(state: int, button: Button) -> int {
     result := state
     switch button.type {
@@ -141,7 +145,7 @@ processButton :: proc(state: int, button: Button) -> int {
         result /= button.valA
     case .Replace:
         result = replaceAtoB(result, button.valA, button.valB)
-    case .Normal:
+    case .Literal:
         result *= 10
         result += button.valA
     case .Backspace:
@@ -152,6 +156,7 @@ processButton :: proc(state: int, button: Button) -> int {
     return result
 }
 
+// non-recursive implementation
 solve1 :: proc(filename: string) -> int {
 
     buttons := prepare(filename)
@@ -193,29 +198,11 @@ solve1 :: proc(filename: string) -> int {
             }
         }
     }
-    
-//    sum_numbers := buttonPressUpTo3(&results, 0, buttons)
+        
     return sum_numbers
-
 }
 
-buttonPressUpTo3 :: proc(results: ^[dynamic]int, state: int, buttons: [dynamic]Button, button_number: int = 1) -> int {
-
-    if button_number > 3 do return 0
-
-    sum_numbers := 0
-    for button in buttons {
-        result := processButton(state, button)
-        if !slice.contains(results[:], result) {
-            sum_numbers += result
-            append(results, result)
-
-            sum_numbers += buttonPressUpTo3(results, result, buttons, button_number + 1)
-        }         
-    }
-    return sum_numbers 
-}
-
+// press button and alter the input state. call yourself if unique state reach
 buttonPressWithLimit :: proc(results: ^[dynamic]int, state: int, buttons: [dynamic]Button) -> int {
 
     sum_numbers := 0
@@ -227,13 +214,14 @@ buttonPressWithLimit :: proc(results: ^[dynamic]int, state: int, buttons: [dynam
         if !slice.contains(results[:], result) {
             sum_numbers += result
             append(results, result)
-            // go recursively until new results found
+            // go recursively until no new results found
             sum_numbers += buttonPressWithLimit(results, result, buttons)
         }         
     }
     return sum_numbers 
 }
 
+// recursive solution
 solve2 :: proc(filename: string) -> int {
 
     buttons := prepare(filename)
@@ -242,9 +230,7 @@ solve2 :: proc(filename: string) -> int {
     results: [dynamic]int
     defer delete(results)
      
-    sum_numbers := buttonPressWithLimit(&results, 0, buttons)
-
-    return sum_numbers
+    return  buttonPressWithLimit(&results, 0, buttons)
 }
 
 main :: proc() {
@@ -252,7 +238,6 @@ main :: proc() {
   if solve1("test.txt") == 4268 {
       fmt.println("Part 1:", solve1("input.txt"))
   }
-
   if solve2("test.txt") == 35332647 {
       fmt.println("Part 2:", solve2("input.txt"))
   }
