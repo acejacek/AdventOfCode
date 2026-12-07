@@ -30,7 +30,9 @@ prepare :: proc(filepath: string) -> map[int]Light {
     for line in strings.split_lines_iterator(&inp) {
         dat := strings.split_multi(line, {"-"})
         id, _ := strconv.parse_int(dat[0], 10)
-        lights[id] = Light{connections_count = 0}
+        if id not_in lights {
+            lights[id] = Light{connections_count = 0}
+        }
         for c in strings.split_multi_iterate(&dat[1], {","}) {
             new_conn, _ := strconv.parse_int(c, 10)
             if light, ok := &lights[new_conn]; ok {      
@@ -48,23 +50,49 @@ prepare :: proc(filepath: string) -> map[int]Light {
         }
     }
 
-    fmt.println(lights)
-
-    for id, light in lights
-        for connected in light.connections {
-            if c_id, c_light := &lights[connected] ; ok {
-
-            }
-        }
+//    fmt.println(lights)
     return lights
 }
 
+// peel the onion
 solve1 :: proc(filename: string) -> int {
 
     lights := prepare(filename)
     defer delete(lights)
+   
+    // remove outer lights until only one left 
+    for len(lights) > 1 {
+        // find outer lights
+        outerLights := make([dynamic]int)
+        defer delete(outerLights)
+        for id in lights {
+            // outies are with less that 4 neighbours
+            if lights[id].connections_count < 4 {
+                append(&outerLights, id)
+            }
+        }
 
-    return len(lights);
+        // remove outer lights
+        for outer in outerLights {
+            // indicate in connected lights that there is one less neighbour
+            for n in lights[outer].connections {
+                if n in lights {
+                    l := &lights[n]
+                    if l.connections_count > 2 {
+                        l.connections_count -= 1
+                    }
+                }
+            }
+            delete_key(&lights, outer)
+        }
+    }
+
+    // [TODO] is there a better method to find last element in map?
+    for id in lights {
+        return id
+    }
+
+    return 0 // unreachable()
 }
 
 
