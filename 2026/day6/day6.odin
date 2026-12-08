@@ -15,11 +15,6 @@ Light :: struct {
     visited: bool,
 }
 
-Grid :: struct {
-    x: int,
-    y: int,
-} 
-
 // read file
 prepare :: proc(filepath: string) -> map[int]Light {
 
@@ -130,21 +125,98 @@ solve2 :: proc(filename: string) -> (int, int) {
     lights := prepare(filename)
     defer delete(lights)
 
+    x := 0
+    y := 0
     // first corner
     corner: int
-    for l in &lights {
-        if lights[l].connections_count == 2 {
+    for l, &v in &lights {
+        if v.connections_count == 2 {
+            v.x = x
+            v.y = y
+            v.visited = true
             corner = l
             break;
         }
     }
 
-    fmt.println("corner:", lights[corner])
+    fmt.println("corner:", corner, lights[corner])
 
-    x := 0
-    y := 0
+    current := corner
 
+    // initiate first row
+row: for {
+        for next in lights[current].connections {
+            if !lights[next].visited && lights[next].connections_count < 4 {
+                fmt.println("my next will be",next)
+                x += 1
+                l := &lights[next]
+                l.x = x
+                l.y = y
+                l.visited = true
+                if l.connections_count == 2 do break row
+                current = next
+                break;
+            }
+        }
+    }
+   
+    // iterate next rows 
+    for {
+        fmt.println("next line")
+        x = 0
+        y += 1
 
+        // check if corner from where we started next line is connected to remaining unvisited one
+        last := true
+        for next in lights[corner].connections {
+            if next in lights && !lights[next].visited {
+                corner = next // we have new corner light
+                last = false
+                break;
+            }
+        }
+        if last {
+            fmt.println("Cant find next corners")
+            break
+        }
+
+        // mark first element of line
+        c := &lights[corner]
+        c.visited = true
+        c.x = 0
+        c.y = y
+
+        current = corner
+
+row2:   for {
+            for next in lights[current].connections {
+                if next not_in lights || lights[next].visited do continue
+
+                fmt.println("checking", next)
+                // check if has 2 visited neighbours 2
+                sumOfVisitedN := 0
+                for n in lights[next].connections {
+                    if lights[n].visited do sumOfVisitedN += 1
+                }
+                fmt.println("visited", sumOfVisitedN)
+                if sumOfVisitedN < 2 do continue
+                fmt.println("my next will be",next)
+                x += 1
+                l := &lights[next]
+                l.x = x
+                l.y = y
+                l.visited = true
+                if l.connections_count <= 3 do break row2
+                current = next
+                break;
+
+            }
+        }
+    }
+
+    for light, v in lights {
+        fmt.println(light,":",v.x, v.y)
+    }
 
     return 0, 0
 }
