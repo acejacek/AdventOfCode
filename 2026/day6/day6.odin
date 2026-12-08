@@ -18,17 +18,7 @@ Light :: struct {
 Grid :: struct {
     x: int,
     y: int,
-}
-
-Direction :: enum {
-    right,
-    down,
-    left,
-    up,
-    LOOP,
-}
-    
-
+} 
 
 // read file
 prepare :: proc(filepath: string) -> map[int]Light {
@@ -135,7 +125,7 @@ removeLight :: proc(lights: ^map[int]Light, lightID:int) {
    x x x x x x
  */
 
-solve2 :: proc(filename: string) -> int {
+solve2 :: proc(filename: string) -> (int, int) {
 
     lights := prepare(filename)
     defer delete(lights)
@@ -151,47 +141,20 @@ solve2 :: proc(filename: string) -> int {
 
     fmt.println("corner:", lights[corner])
 
-    
-
-    direction: Direction = .left
     x := 0
     y := 0
 
-    grid[corner] = Grid{x, y}
 
-    for len(lights) > 0 {
-        for next in lights[corner].connections {
-            if next > 0 {
-                if lights[next].connections_count < 4 {
-                    fmt.println("my next node", next, lights[next])
-                    #partial switch direction {
-                    case .left: 
-                        x += 1
-                    case .down:
-                        y += 1
-                    case .right:
-                        x -= 1
-                    case .up:
-                        y -= 1
-                    }
-                    grid[next] = Grid{x, y}
-                    removeLight(&lights, corner)
-                    corner = next;
-                    break;
-                }
-            }
-        }
-    }
-    
 
-    return 0
+    return 0, 0
 }
+
 main :: proc() {
 
   if solve1("test.txt") == 6 {
       fmt.println("Part 1:", solve1("input.txt"))
   }
-  if solve2("test.txt") == 35332647 {
+  if x, y := solve2("test.txt") ; x == 12 && y == 22 {
       fmt.println("Part 2:", solve2("input.txt"))
   }
 }
