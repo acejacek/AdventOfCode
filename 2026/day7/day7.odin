@@ -30,7 +30,10 @@ Instruction :: union {
     From,
 }
 
-
+Duplicate :: struct {
+    id: string,
+    instr: Instruction,
+}
 
 // read file
 prepare :: proc(filepath: string) -> map[string]Instruction {
@@ -43,23 +46,35 @@ prepare :: proc(filepath: string) -> map[string]Instruction {
 //    defer delete(data, context.allocator)
     
     inp := string(data)
-
     instructions := make(map[string]Instruction)
+    duplicated := make(map[string]int)
 
     for line in strings.split_lines_iterator(&inp) {
         dat := strings.split_multi(line, {" is "})
 //        defer delete(dat)
+        key := dat[0]
+
+        // check for duplicated instructions
+        for duplicate:=true; duplicate; {
+            duplicate = false
+            if key in instructions {
+                duplicated[dat[0]] += 1
+                fmt.println("we have", key, "in instructions already")
+                key = strings.concatenate({key, "x"})
+                fmt.println("new key:", key)
+                duplicate = true;
+            }
+        }
         if strings.contains(dat[1], "from") {
             params := strings.split_multi(dat[1], {" ",","})
 //            defer delete(params)
             dx, _ := strconv.parse_int(params[0],10)
             dy, _ := strconv.parse_int(params[1],10)
-            instructions[dat[0]] = From {
+            instructions[key] = From {
                 location = params[3],
                 dx = dx,
                 dy = dy}
 
-            fmt.println("From:",dat[0], instructions[dat[0]])
             continue;
         }
         if strings.contains(dat[1], "at") {
@@ -67,25 +82,40 @@ prepare :: proc(filepath: string) -> map[string]Instruction {
 //            defer delete(params)
             x, _ := strconv.parse_int(params[1],10)
             y, _ := strconv.parse_int(params[2],10)
-            instructions[dat[0]] = At {
+            instructions[key] = At {
                 x = x,
                 y = y}
 
-            fmt.println("At:",dat[0], instructions[dat[0]])
             continue;
         }
         if strings.contains(dat[1], "between") {
 
             params := strings.split_multi(dat[1], {" "," and "})
 //            defer delete(params)
-            instructions[dat[0]] = Between {
+            instructions[key] = Between {
                 a = params[1],
                 b = params[3]}
 
-            fmt.println("Between:",dat[0], instructions[dat[0]])
             continue;
         }
         fmt.println("Unknown line", dat)
+    }
+
+    
+    for dup, v in duplicated {
+        fmt.println(dup, v)
+        for i 0..
+        switch ins in instructions[dup] {
+        case From:
+            if ins.location not_in instructions {    // leading to wrong place
+                delete(&instructions, dup)
+            }
+        case Between:
+            if (ins.a not_in instructions) || (ins.b not_in instructions) {    // leading to wrong place
+                delete(&instructions, dup)
+            }
+
+        }
     }
 
 
@@ -94,42 +124,38 @@ prepare :: proc(filepath: string) -> map[string]Instruction {
 }
 
 processInstruction :: proc(instructions: map[string]Instruction, i: string) -> (int, int) {
-
-    fmt.println("->")
-
+    
     switch v in instructions[i] {
     case At:
-        fmt.println("instr:",i,v)
-        fmt.println("at:",v.x, v.y)
         return v.x, v.y
 
     case From:
         x, y := processInstruction(instructions, v.location)
-        fmt.println("instr:",i,v)
-        fmt.println("from", x,v.dx,y,v.dy,"=", x + v.dx, y + v.dy)
         return x + v.dx, y + v.dy
 
     case Between:
         ax, ay := processInstruction(instructions, v.a)
         bx, by := processInstruction(instructions, v.b)
-        fmt.println("instr:",i,v)
-        fmt.println("between", ax, ay, "and", bx, by, "=", (ax + bx) / 2, (ay + by) / 2)
-        return (ax + bx / 2), (ay + by) / 2
+        return (ax + bx) / 2, (ay + by) / 2
     }
-    fmt.println("no match")
-    return 0,0
+    fmt.println("no match", i, instructions[i])
+    return -314, -314
 }
 
-// peel the onion
 solve1 :: proc(filename: string) -> (int, int){
 
     instructions := prepare(filename)
     defer delete(instructions)
 
+    return processInstruction(instructions, "SHOVEL")
+}
 
-    x, y :=  processInstruction(instructions, "SHOVEL")
-    fmt.println(instructions)
-    return x, y
+solve2 :: proc(filename: string) -> (int, int){
+
+    instructions := prepare(filename)
+    defer delete(instructions)
+
+    return processInstruction(instructions, "X")
 }
 
 /*
@@ -144,7 +170,8 @@ test :: proc(t: ^testing.T) {
 */
 
 main :: proc() {
-    fmt.println("Part 1:", solve1("test.txt"))
-//    fmt.printfln("Part 2: %v,%v", solve2("input.txt"))
+    if x, y := solve1("test.txt"); x == 10185 && y == 13797 {
+        fmt.printfln("Part 1: %v,%v", solve1("input.txt"))
+    }
+    fmt.printfln("Part 2: %v,%v", solve2("input.txt"))
 }
-
