@@ -30,11 +30,6 @@ Instruction :: union {
     From,
 }
 
-Duplicate :: struct {
-    id: string,
-    instr: Instruction,
-}
-
 // read file
 prepare :: proc(filepath: string) -> map[string]Instruction {
 
@@ -54,18 +49,7 @@ prepare :: proc(filepath: string) -> map[string]Instruction {
 //        defer delete(dat)
         key := dat[0]
 
-        // check for duplicated instructions
-        for duplicate:=true; duplicate; {
-            duplicate = false
-            if key in instructions {
-                duplicated[dat[0]] += 1
-                fmt.println("we have", key, "in instructions already")
-                key = strings.concatenate({key, "x"})
-                fmt.println("new key:", key)
-                duplicate = true;
-            }
-        }
-        if strings.contains(dat[1], "from") {
+       if strings.contains(dat[1], "from") {
             params := strings.split_multi(dat[1], {" ",","})
 //            defer delete(params)
             dx, _ := strconv.parse_int(params[0],10)
@@ -100,26 +84,7 @@ prepare :: proc(filepath: string) -> map[string]Instruction {
         }
         fmt.println("Unknown line", dat)
     }
-
-    
-    for dup, v in duplicated {
-        fmt.println(dup, v)
-        for i 0..
-        switch ins in instructions[dup] {
-        case From:
-            if ins.location not_in instructions {    // leading to wrong place
-                delete(&instructions, dup)
-            }
-        case Between:
-            if (ins.a not_in instructions) || (ins.b not_in instructions) {    // leading to wrong place
-                delete(&instructions, dup)
-            }
-
-        }
-    }
-
-
-    // this array will hold instructions
+    // this map will hold instructions
     return instructions
 }
 
@@ -138,8 +103,11 @@ processInstruction :: proc(instructions: map[string]Instruction, i: string) -> (
         bx, by := processInstruction(instructions, v.b)
         return (ax + bx) / 2, (ay + by) / 2
     }
-    fmt.println("no match", i, instructions[i])
-    return -314, -314
+//    newKey := strings.concatenate({i,"x"})
+//    fmt.println("no match", i, instructions[i], "searching for", newKey)
+//    return processInstruction(instructions, newKey)
+    fmt.println("no match", i)
+    return 0,0
 }
 
 solve1 :: proc(filename: string) -> (int, int){
@@ -154,6 +122,24 @@ solve2 :: proc(filename: string) -> (int, int){
 
     instructions := prepare(filename)
     defer delete(instructions)
+
+/*
+   all instruction sneeds to be converted to matrix and silved as one equasion
+
+      A
+
+     ABC  DEF GHI ... X ... DER   solX solY
+   |  1    0   2      -1     3  | 1234  2345
+   |  0    1   1      0      1  | 123  443
+   |.                           |
+   |.                           |
+   |       ... . . . .          | 
+
+
+   Solve matrix to single diaonal using Gauss Jordan Elimination. There will be only 1 in diagonal
+   xolution will be in augmented part where column X is 1
+
+ */
 
     return processInstruction(instructions, "X")
 }
@@ -173,5 +159,5 @@ main :: proc() {
     if x, y := solve1("test.txt"); x == 10185 && y == 13797 {
         fmt.printfln("Part 1: %v,%v", solve1("input.txt"))
     }
-    fmt.printfln("Part 2: %v,%v", solve2("input.txt"))
+//    fmt.printfln("Part 2: %v,%v", solve2("input.txt"))
 }
